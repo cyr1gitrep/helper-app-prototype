@@ -1,0 +1,82 @@
+@import "tailwindcss";
+
+:root {
+  --background: #F8FAFC;
+  --foreground: #001A3D; /* Navy primary text */
+  --font-display: var(--font-general-sans), sans-serif;
+  --font-body: var(--font-general-sans), sans-serif;
+  --font-mono: var(--font-jetbrains-mono), monospace;
+}
+
+@theme {
+  --color-brand-skyBlue: #0099FF;
+  --color-brand-teal: #00CC99;
+  --color-brand-navy: #001A3D;
+
+  --font-display: var(--font-general-sans), sans-serif;
+  --font-sans: var(--font-general-sans), sans-serif;
+  --font-mono: var(--font-jetbrains-mono), monospace;
+}
+
+/* Glassmorphism Surface Base */
+.glass-surface {
+  background: rgba(255, 255, 255, 0.45);
+  backdrop-filter: blur(16px) saturate(120%);
+  -webkit-backdrop-filter: blur(16px) saturate(120%);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  box-shadow: 
+    0 4px 24px rgba(0, 26, 61, 0.03),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+/* Custom Scrollbars */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Track timeline badge overrides */
+[data-track-status="pending"] { 
+  --track-badge-bg: rgba(254, 243, 199, 0.55); 
+  --track-badge-fg: #92400E; 
+  --track-badge-border: rgba(245, 158, 11, 0.3);
+}
+[data-track-status="accepted"] { 
+  --track-badge-bg: rgba(219, 234, 254, 0.55); 
+  --track-badge-fg: #1E40AF; 
+  --track-badge-border: rgba(59, 130, 246, 0.3);
+}
+[data-track-status="in_progress"] { 
+  --track-badge-bg: rgba(237, 233, 254, 0.55); 
+  --track-badge-fg: #5B21B6; 
+  --track-badge-border: rgba(139, 92, 246, 0.3);
+}
+[data-track-status="completed"] { 
+  --track-badge-bg: rgba(209, 250, 229, 0.55); 
+  --track-badge-fg: #065F46; 
+  --track-badge-border: rgba(16, 185, 129, 0.3);
+}
+[data-track-status="cancelled"] { 
+  --track-badge-bg: rgba(254, 226, 226, 0.55); 
+  --track-badge-fg: #991B1B; 
+  --track-badge-border: rgba(239, 68, 68, 0.3);
+}
+[data-track-status="paid"] { 
+  --track-badge-bg: rgba(209, 250, 229, 0.55); 
+  --track-badge-fg: #065F46; 
+  --track-badge-border: rgba(16, 185, 129, 0.3);
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-body);
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+}
+
+

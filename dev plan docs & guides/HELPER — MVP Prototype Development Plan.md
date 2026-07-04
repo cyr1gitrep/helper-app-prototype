@@ -269,64 +269,27 @@ export function PageBackground() {
 
 ```
 helper-app/
-├── src/
-│   ├── app/
-│   │   ├── (auth)/
-│   │   │   ├── login/
-│   │   │   ├── register/
-│   │   │   └── onboarding/
-│   │   ├── (customer)/
-│   │   │   ├── home/
-│   │   │   ├── book/[helperId]/
-│   │   │   ├── booking/[id]/
-│   │   │   │   ├── page.tsx        # Active Booking Tracker — Track timeline
-│   │   │   │   └── history/
-│   │   │   │       └── page.tsx    # Booking History — Track timeline
-│   │   │   └── profile/
-│   │   ├── (helper)/
-│   │   │   ├── dashboard/
-│   │   │   ├── jobs/
-│   │   │   │   ├── [id]/
-│   │   │   │   │   └── page.tsx    # Active Job View — Track timeline
-│   │   │   │   └── history/
-│   │   │   │       └── page.tsx    # Job History — Track timeline
-│   │   │   └── profile/
-│   │   ├── (admin)/
-│   │   │   ├── dashboard/
-│   │   │   ├── bookings/
-│   │   │   └── helpers/
-│   │   └── api/trpc/[trpc]/
-│   ├── components/
-│   │   ├── ui/                     # shadcn/ui base components
-│   │   ├── track/                  # Adapted Track components
-│   │   │   ├── Timeline.tsx
-│   │   │   ├── TimelineEntry.tsx
-│   │   │   ├── TimelineEntryBadge.tsx
-│   │   │   └── index.ts
-│   │   ├── glass/                  # Liquid Glass wrappers
-│   │   │   ├── GlassCard.tsx
-│   │   │   ├── GlassSheet.tsx
-│   │   │   ├── GlassNav.tsx
-│   │   │   └── GlassModal.tsx
-│   │   ├── booking/
+├── android/
+├── ios/
+├── web/
+├── lib/
+│   ├── core/
+│   │   ├── providers/            # Riverpod global providers (auth, etc)
+│   │   ├── router/               # GoRouter configuration
+│   │   ├── theme/                # AppColors, AppTheme
+│   │   └── widgets/              # Shared UI components (glass, track)
+│   ├── features/
+│   │   ├── auth/
+│   │   │   ├── data/             # Firebase Auth repositories
+│   │   │   └── presentation/     # Login, Register screens
+│   │   ├── customer/
+│   │   │   ├── data/             # Firestore repositories
+│   │   │   └── presentation/     # Home, Booking Tracker, Booking History
 │   │   ├── helper/
-│   │   └── layout/
-│   ├── server/
-│   │   ├── trpc/routers/
-│   │   │   ├── booking.ts
-│   │   │   ├── helper.ts
-│   │   │   ├── user.ts
-│   │   │   └── review.ts
-│   │   └── firebase/
-│   ├── lib/
-│   │   ├── firebase/
-│   │   ├── paymongo/
-│   │   └── validations/
-│   ├── hooks/
-│   ├── store/
-│   └── types/
-│       ├── timeline.ts             # Shared TimelineEntry type
-│       └── index.ts
+│   │   │   ├── data/
+│   │   │   └── presentation/     # Dashboard, Job History, Active Job
+│   │   └── admin/
+│   └── main.dart
 ```
 
 ### Firestore Data Model
@@ -405,18 +368,20 @@ notifications/{notifId}
 
 ### Auth + Role Routing
 
-```ts
-// middleware.ts
-export function middleware(req: NextRequest) {
-  const token = req.cookies.get('__session')?.value
-  const role = decodeRole(token)
-
-  if (req.nextUrl.pathname.startsWith('/customer') && role !== 'customer')
-    return NextResponse.redirect('/login')
-  if (req.nextUrl.pathname.startsWith('/helper') && role !== 'helper')
-    return NextResponse.redirect('/login')
-  if (req.nextUrl.pathname.startsWith('/admin') && role !== 'admin')
-    return NextResponse.redirect('/login')
+```dart
+// lib/core/router/app_router.dart
+// GoRouter redirect logic
+redirect: (context, state) {
+  final authState = ref.read(authStateProvider);
+  final role = ref.read(userRoleProvider);
+  
+  if (authState == null) return '/login';
+  
+  if (state.uri.path.startsWith('/customer') && role != 'customer') return '/login';
+  if (state.uri.path.startsWith('/helper') && role != 'helper') return '/login';
+  if (state.uri.path.startsWith('/admin') && role != 'admin') return '/login';
+  
+  return null;
 }
 ```
 
@@ -424,7 +389,7 @@ export function middleware(req: NextRequest) {
 
 ```
 Customer confirms booking
-  → tRPC mutation creates PayMongo payment intent (server-side only)
+  → Cloud Function creates PayMongo payment intent 
   → Customer redirected to PayMongo checkout / GCash deep link
   → PayMongo webhook fires on success
   → Firebase Function: booking.paymentStatus = 'paid', writes statusLog entry
@@ -442,21 +407,15 @@ Customer confirms booking
 
 Tasks:
 
-- Init Next.js 15 + TypeScript strict mode
+- Init Flutter MVP + Riverpod + GoRouter
 - Firebase project setup (Auth, Firestore, Storage, Functions)
-- Tailwind + shadcn/ui install, configure color tokens
-- Plus Jakarta Sans + Inter via `next/font`
-- Motion, tRPC, Zod, Zustand, TanStack Query
-- `PageBackground` with gradient underlays
-- `GlassCard`, `GlassSheet`, `GlassNav`, `GlassModal` base components
+- Glass UI theme configuration
 - **Track template integration:**
-    - Copy template components from `X:\Systems\01_Projects\helper-app-prototype\development-docs\shadcn-nextjs-track-landing-page-2.0.0` → `src/components/track/`
-    - Override timeline rail with glass-tinted gradient connector
-    - Wrap entry cards with `GlassCard`
-    - Define `TimelineEntry` type in `src/types/timeline.ts`
-    - Build one `<BookingTimeline entries={[]} />` component that drives all four timeline screens
-- Firebase Auth client + `useAuth` hook
-- Middleware for role-based route protection
+    - Adapted track widgets in `lib/core/widgets/track/`
+    - Define `TimelineEntry` classes
+    - Build `<BookingTimeline />` equivalents that drives timeline screens
+- Firebase Auth providers using Riverpod
+- Route protection with GoRouter `redirect` logic based on auth state
 - Mobile-first layout shell (bottom nav for customer and helper views)
 
 **Deliverable:** Blank app with working auth, glass design system, and a rendered Track timeline showing hardcoded mock entries. The timeline is production-ready before any real data exists.
@@ -469,13 +428,12 @@ Tasks:
 
 Tasks:
 
-- Splash / landing with HELPER branding
-- Role selection screen (animated toggle)
+- Role selection screen
 - Customer registration: name, phone, barangay/city
 - Helper registration: same + categories, rate, bio
 - Document upload: national ID → Firebase Storage, sets `status: 'pending'`
-- Login screen (email+password + Google OAuth)
-- Auth state persistence (`__session` cookie)
+- Login screen (email+password)
+- Auth state persistence via `FirebaseAuth` and Riverpod
 - Redirect post-onboarding to role dashboard
 - Empty dashboard skeleton states
 

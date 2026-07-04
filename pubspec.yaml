@@ -1,0 +1,46 @@
+name: helper_app
+description: "A cross-platform helper application."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  
+  # The Cross-Platform Stack Core
+  flutter_riverpod: ^3.0.0
+  go_router: ^17.0.0
+  
+  # UI & Styling
+  cupertino_icons: ^1.0.6
+  google_fonts: ^8.1.0
+  
+  # Firebase
+  firebase_core: ^4.11.0
+  firebase_auth: ^6.5.4
+  cloud_firestore: ^6.6.0
+  firebase_storage: ^13.4.3
+  intl: ^0.20.3
+
+dev_dependencies:
+  flutter_launcher_icons: ^0.14.4
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  riverpod_lint: ^3.1.0
+  custom_lint: ^0.8.1
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/
+
+flutter_launcher_icons:
+  android: "launcher_icon"
+  ios: true
+  image_path: "assets/images/Helper App Icon.png"
+  min_sdk_android: 21
