@@ -42,6 +42,7 @@ Project documentation and design assets are in the [`docs/`](docs/) directory:
 | `docs/HELPER — MVP Prototype Development Plan.md` | Full MVP development plan |
 | `docs/The Cross-Platform Stack.md` | Tech stack rationale |
 | `docs/The Startup & MVP Stack.md` | Alternative stack comparison |
+| `docs/DEMO.md` | Investor/stakeholder demo walkthrough & credentials |
 | `docs/audit-report.md` | AI-generated code audit report |
 | `docs/design/` | Brand identity PDFs, app visuals, and UI kit references |
 

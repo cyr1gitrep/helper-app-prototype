@@ -197,16 +197,26 @@ class BookingRepository {
   }
 
   Future<void> submitReview(String bookingId, String helperId, double rating, String comment) async {
-    final reviewRef = _firestore.collection('reviews').doc();
+    final currentUser = FirebaseAuth.instance.currentUser;
+    // [M-3] Guard: session must still be active when review is submitted.
+    if (currentUser == null) {
+      throw Exception('You must be signed in to leave a review.');
+    }
+
+    // [M-4] Compound document ID prevents duplicate reviews per booking per user.
+    final reviewDocId = '${bookingId}_${currentUser.uid}';
+    final reviewRef = _firestore.collection('reviews').doc(reviewDocId);
+
     await reviewRef.set({
-      'id': reviewRef.id,
+      'id': reviewDocId,
       'bookingId': bookingId,
       'helperId': helperId,
-      'reviewerId': FirebaseAuth.instance.currentUser?.uid,
+      'reviewerId': currentUser.uid,
       'rating': rating,
       'comment': comment,
       'createdAt': FieldValue.serverTimestamp(),
-      'reviewerName': 'Customer',
+      // [M-3] Use the real display name, fall back to email, then a generic label.
+      'reviewerName': currentUser.displayName ?? currentUser.email ?? 'Customer',
     });
 
     await updateBookingStatus(

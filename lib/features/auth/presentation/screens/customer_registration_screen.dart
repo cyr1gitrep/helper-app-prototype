@@ -95,7 +95,13 @@ class _CustomerRegistrationScreenState extends State<CustomerRegistrationScreen>
                             prefixIcon: Icon(Icons.lock_outline),
                             border: UnderlineInputBorder(),
                           ),
-                          validator: (val) => val == null || val.length < 6 ? 'Password must be 6+ chars' : null,
+                          // [M-2] NIST-aligned: ≥8 chars, must contain a letter and a digit.
+                          validator: (val) {
+                            if (val == null || val.length < 8) return 'Password must be at least 8 characters';
+                            if (!val.contains(RegExp(r'[A-Za-z]'))) return 'Password must contain at least one letter';
+                            if (!val.contains(RegExp(r'[0-9]'))) return 'Password must contain at least one number';
+                            return null;
+                          },
                         ),
                         const SizedBox(height: 16),
                         TextFormField(

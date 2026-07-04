@@ -59,6 +59,7 @@ project.xcworkspace/
 
 # Firebase
 firebase-debug.log
+.firebase/
 
 # Nextjs/Vercel (just in case)
 .env
@@ -68,3 +69,4 @@ firebase-debug.log
 out/
 node_modules/
 _archive_nextjs/node_modules/
+

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -17,8 +18,36 @@ class _LoginScreenState extends State<LoginScreen> {
   final _passwordController = TextEditingController();
   bool _isLoading = false;
 
+  // [M-1] Brute-force lockout: 5 consecutive failures → 60s cooldown.
+  static const int _maxAttempts = 5;
+  static const int _lockoutSeconds = 60;
+  int _failedAttempts = 0;
+  int _lockoutRemaining = 0;
+  Timer? _lockoutTimer;
+
+  bool get _isLockedOut => _lockoutRemaining > 0;
+
+  void _startLockout() {
+    setState(() => _lockoutRemaining = _lockoutSeconds);
+    _lockoutTimer?.cancel();
+    _lockoutTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      setState(() {
+        _lockoutRemaining--;
+        if (_lockoutRemaining <= 0) {
+          timer.cancel();
+          _failedAttempts = 0;
+        }
+      });
+    });
+  }
+
   @override
   void dispose() {
+    _lockoutTimer?.cancel();
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
@@ -27,6 +56,9 @@ class _LoginScreenState extends State<LoginScreen> {
   /// Signs in using the provided email/password, or falls back to
   /// the current controller values if no arguments are supplied.
   Future<void> _signIn({String? email, String? password}) async {
+    // [M-1] Reject while locked out.
+    if (_isLockedOut) return;
+
     final e = (email ?? _emailController.text).trim();
     final p = password ?? _passwordController.text;
     if (e.isEmpty || p.isEmpty) return;
@@ -42,8 +74,14 @@ class _LoginScreenState extends State<LoginScreen> {
         email: e,
         password: p,
       );
+      // Reset counter on success.
+      _failedAttempts = 0;
     } on FirebaseAuthException catch (err) {
       if (!mounted) return;
+      _failedAttempts++;
+      if (_failedAttempts >= _maxAttempts) {
+        _startLockout();
+      }
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(err.message ?? 'Login failed')),
       );
@@ -122,7 +160,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                         const SizedBox(height: 24),
                         ElevatedButton(
-                          onPressed: _isLoading ? null : _signIn,
+                          onPressed: (_isLoading || _isLockedOut) ? null : _signIn,
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColors.primary,
                             foregroundColor: Colors.white,
@@ -131,9 +169,11 @@ class _LoginScreenState extends State<LoginScreen> {
                               borderRadius: BorderRadius.circular(12),
                             ),
                           ),
-                          child: _isLoading 
+                          child: _isLoading
                               ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                              : const Text('Sign In', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                              : _isLockedOut
+                                  ? Text('Try again in ${_lockoutRemaining}s', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold))
+                                  : const Text('Sign In', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                         ),
                         const SizedBox(height: 16),
                         OutlinedButton(

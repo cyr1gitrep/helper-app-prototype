@@ -12,30 +12,62 @@ service cloud.firestore {
       return isAuth() && request.auth.uid == uid;
     }
 
+    // Returns the set of keys changed between the incoming and existing document
+    function changedKeys() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
     // Users Collection rules
     match /users/{uid} {
       allow read: if isAuth();
-      allow write: if isOwner(uid);
+      // [H-3] New accounts can be created freely by the owner.
+      // Updates are allowed only if the write does NOT touch `role` or `uid`
+      // — those fields are managed server-side / admin only.
+      allow create: if isOwner(uid);
+      allow update: if isOwner(uid)
+        && !changedKeys().hasAny(['role', 'uid']);
+      allow delete: if false;
     }
 
     // Helpers Collection rules
     match /helpers/{uid} {
       allow read: if isAuth();
-      allow write: if isOwner(uid) || (isAuth() && request.auth.token.role == 'admin');
+      allow create: if isOwner(uid);
+      allow update: if (isOwner(uid) && !changedKeys().hasAny(['isVerified', 'rating', 'completedJobs', 'status']))
+        || (isAuth() && request.auth.token.role == 'admin');
+      allow delete: if isAuth() && request.auth.token.role == 'admin';
     }
 
     // Bookings Collection rules
     match /bookings/{bookingId} {
-      allow create: if isAuth() && request.resource.data.customerId == request.auth.uid;
+      allow create: if isAuth()
+        && request.resource.data.customerId == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.paymentStatus == 'unpaid';
       allow read: if isAuth() && (
         resource.data.customerId == request.auth.uid || 
         resource.data.helperId == request.auth.uid || 
         request.auth.token.role == 'admin'
       );
       allow update: if isAuth() && (
-        resource.data.customerId == request.auth.uid || 
-        resource.data.helperId == request.auth.uid || 
-        request.auth.token.role == 'admin'
+        (
+          // Customer is updating
+          resource.data.customerId == request.auth.uid
+          && !changedKeys().hasAny(['customerId', 'helperId', 'createdAt'])
+          // Cannot modify pricing/details after accepted
+          && (resource.data.status == 'pending' || !changedKeys().hasAny(['estimatedHours', 'totalAmount', 'platformFee', 'categoryId', 'serviceDescription', 'scheduledAt', 'address']))
+          // Customer can only transition status to cancelled, paid, or review_left
+          && (!changedKeys().hasAny(['status']) || request.resource.data.status in ['cancelled', 'paid', 'review_left'])
+        ) || (
+          // Helper is updating
+          resource.data.helperId == request.auth.uid
+          && !changedKeys().hasAny(['customerId', 'helperId', 'createdAt', 'estimatedHours', 'totalAmount', 'platformFee', 'categoryId', 'serviceDescription', 'scheduledAt', 'address', 'paymentStatus'])
+          // Helper can only transition status to accepted, in_progress, or completed
+          && (!changedKeys().hasAny(['status']) || request.resource.data.status in ['accepted', 'in_progress', 'completed'])
+        ) || (
+          // Admin is updating
+          request.auth.token.role == 'admin'
+        )
       );
       
       // Status Log Subcollection rules
@@ -45,19 +77,42 @@ service cloud.firestore {
           get(/databases/$(database)/documents/bookings/$(bookingId)).data.helperId == request.auth.uid || 
           request.auth.token.role == 'admin'
         );
-        allow write: if isAuth() && (
-          get(/databases/$(database)/documents/bookings/$(bookingId)).data.customerId == request.auth.uid || 
-          get(/databases/$(database)/documents/bookings/$(bookingId)).data.helperId == request.auth.uid || 
+        // [H-2] Callers can only write log entries where `actor` matches their
+        // role in the booking — prevents either party from spoofing the audit trail.
+        allow create: if isAuth() && (
+          (
+            get(/databases/$(database)/documents/bookings/$(bookingId)).data.customerId == request.auth.uid &&
+            request.resource.data.actor == 'customer'
+          ) || (
+            get(/databases/$(database)/documents/bookings/$(bookingId)).data.helperId == request.auth.uid &&
+            request.resource.data.actor == 'helper'
+          ) ||
           request.auth.token.role == 'admin'
         );
+        // Log entries are immutable once written.
+        allow update, delete: if false;
       }
     }
 
     // Reviews Collection rules
+    // [M-4] Document ID must be {bookingId}_{reviewerUid} so the DB naturally
+    // rejects a second review for the same booking from the same reviewer.
     match /reviews/{reviewId} {
       allow read: if isAuth();
-      allow create: if isAuth() && request.resource.data.reviewerId == request.auth.uid;
-      allow update, delete: if isAuth() && resource.data.reviewerId == request.auth.uid;
+      allow create: if isAuth()
+        && request.resource.data.reviewerId == request.auth.uid
+        // Enforce compound ID format: bookingId + '_' + uid
+        && reviewId == request.resource.data.bookingId + '_' + request.auth.uid
+        // Enforce rating limits
+        && request.resource.data.rating >= 1.0 && request.resource.data.rating <= 5.0
+        // Enforce that reviewer is the customer of the corresponding booking
+        && get(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.customerId == request.auth.uid
+        // Enforce that helperId matches the booking's helperId
+        && get(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.helperId == request.resource.data.helperId
+        // Enforce booking is completed/paid/review_left before reviewing
+        && get(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.status in ['completed', 'paid', 'review_left'];
+      // Reviews are final — no edits or deletes by the client.
+      allow update, delete: if false;
     }
 
     // Categories Collection rules

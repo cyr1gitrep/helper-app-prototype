@@ -322,12 +322,11 @@ class _HelperDashboardScreenState extends ConsumerState<HelperDashboardScreen> {
                     onPressed: actionLabel.isEmpty
                         ? null
                         : () async {
-                            final helperUid = ref.read(authStateProvider).value?.uid ?? 'helper';
                             await ref.read(bookingRepositoryProvider).updateBookingStatus(
                                   booking.id,
                                   nextStatus,
-                                  helperUid,
-                                  'Helper advanced status to $nextStatus',
+                                  'helper',
+                                  'Helper advanced job to ${nextStatus.label}.',
                                 );
                             if (!mounted) return;
                             ScaffoldMessenger.of(context).showSnackBar(

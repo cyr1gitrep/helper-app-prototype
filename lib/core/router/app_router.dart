@@ -26,13 +26,16 @@ import '../../features/helper/presentation/screens/job_detail_screen.dart';
 import '../providers/auth_provider.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
-  final authState = ref.watch(authStateProvider).value;
-  final role = ref.watch(userRoleProvider).value;
+  final authState = ref.watch(authStateProvider);
+  final roleState = ref.watch(userRoleProvider);
 
   return GoRouter(
     initialLocation: '/',
     redirect: (context, state) {
-      final isAuth = authState != null;
+      // While auth state is still loading, stay put
+      if (authState.isLoading) return null;
+
+      final isAuth = authState.value != null;
       final isLoggingIn = state.uri.path == '/login' || state.uri.path.startsWith('/auth');
       final isSplash = state.uri.path == '/';
 
@@ -43,18 +46,26 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
       // If authenticated and trying to log in/register or on splash, redirect to their role home
       if (isLoggingIn || isSplash) {
+        // Wait for role to resolve before redirecting
+        if (roleState.isLoading) return null;
+
+        final role = roleState.value;
         if (role == 'customer') return '/customer/home';
         if (role == 'helper') return '/helper/dashboard';
         if (role == 'admin') return '/admin/dashboard';
-        // If role not yet fetched, let it stay
+        // No Firestore users doc yet (e.g. freshly created via Firebase Console).
+        // Send to customer home so they can reach the seeder FAB and create their profile.
+        return '/customer/home';
       }
 
+      final role = roleState.value;
       if (state.uri.path.startsWith('/customer') && role != null && role != 'customer') return '/login';
       if (state.uri.path.startsWith('/helper') && role != null && role != 'helper') return '/login';
       if (state.uri.path.startsWith('/admin') && role != null && role != 'admin') return '/login';
 
       return null;
     },
+
     routes: [
       GoRoute(
         path: '/',
