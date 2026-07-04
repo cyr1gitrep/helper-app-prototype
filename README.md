@@ -32,3 +32,18 @@ flutter run -d chrome
 ## Architecture
 
 This project replaces the initial Next.js MVP with a pure Flutter codebase. All legacy Next.js code has been preserved securely in the `_archive_nextjs/` folder for reference.
+
+## 📁 Docs & References
+
+Project documentation and design assets are in the [`docs/`](docs/) directory:
+
+| Path | Contents |
+|------|----------|
+| `docs/HELPER — MVP Prototype Development Plan.md` | Full MVP development plan |
+| `docs/The Cross-Platform Stack.md` | Tech stack rationale |
+| `docs/The Startup & MVP Stack.md` | Alternative stack comparison |
+| `docs/audit-report.md` | AI-generated code audit report |
+| `docs/design/` | Brand identity PDFs, app visuals, and UI kit references |
+
+Font files (Apple SF Pro, General Sans) are stored in `assets/fonts/` for reference; the app currently uses the `google_fonts` package at runtime.
+

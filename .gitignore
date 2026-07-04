@@ -67,3 +67,4 @@ firebase-debug.log
 .next/
 out/
 node_modules/
+_archive_nextjs/node_modules/
